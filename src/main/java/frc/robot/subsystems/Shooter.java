@@ -1,8 +1,6 @@
 package frc.robot.subsystems;
 
 import com.ctre.phoenix6.hardware.TalonFX;
-import com.revrobotics.spark.SparkMax;
-import com.revrobotics.spark.SparkLowLevel.MotorType;
 
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 
@@ -46,7 +44,7 @@ public class Shooter extends SubsystemBase {
   }
 
   public Shooter() {
-    m_motor = new TalonFX(11);
+    m_motor = new TalonFX(5);
   }
 
   public static Shooter getInstance() {
