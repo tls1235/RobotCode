@@ -10,7 +10,7 @@ public class Shooter extends SubsystemBase {
   private double currentSpeed, previousState, error, derivative, integral, kIntegralZone, target_RPS = 0;
   // These gains were tuned for the SparkMax (velocity in RPM). TalonFX.getVelocity() is in
   // rotations per second (RPS), so they are scaled x60 to behave the same as before.
-  private final double Kp = 60.0/750, Ki = 0.008 * 60, Kd = 0;
+  private final double Kp = 32.0/750, Ki = 0.008, Kd = 0;
 
   private static Shooter instance;
 
