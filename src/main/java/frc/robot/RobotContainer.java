@@ -31,8 +31,8 @@ public class RobotContainer {
       return RobotBase.isSimulation() ? m_driverController.getRawAxis(3) : m_driverController.getRightX();
     });
 
-    // Hold right trigger to spin up the shooter
-    m_driverController.rightTrigger().whileTrue(new ShootCommand(() -> OperatorConstants.kShootSpeedRPM));
+    // Hold the X button to spin up the shooter
+    m_driverController.x().whileTrue(new ShootCommand(() -> OperatorConstants.kShootSpeedRPS));
   }
 
   public Command getAutonomousCommand() {

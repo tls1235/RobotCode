@@ -33,10 +33,7 @@ public class TurnByGyroCommand extends Command {
   // Returns true when the command should end.
   @Override
   public boolean isFinished() {
-    if (Driver.getInstance().getGyro().getAngle() > targetAngle - acceptableError || Driver.getInstance().getGyro().getAngle() < targetAngle + acceptableError) {
-      return true;
-    } else {
-      return false;
-    }
+    // Finished once the gyro angle is within acceptableError of the target
+    return Math.abs(targetAngle - Driver.getInstance().getGyro().getAngle()) <= acceptableError;
   }
 }
