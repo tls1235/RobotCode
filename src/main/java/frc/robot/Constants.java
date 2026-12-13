@@ -16,5 +16,6 @@ public final class Constants {
   public static class OperatorConstants {
     public static final int kDriverControllerPort = 0;
     public static final double kShootSpeedRPS = 10.0; // rotations per second (TalonFX units). TODO: tune
+    public static final double FeedVoltage = 10.0; // rotations per second (TalonFX units). TODO: tune
   }
 }
