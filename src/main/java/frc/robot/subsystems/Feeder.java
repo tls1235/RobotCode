@@ -1,69 +1,79 @@
 package frc.robot.subsystems;
 
+import com.ctre.phoenix6.configs.TalonFXConfiguration;
+import com.ctre.phoenix6.controls.NeutralOut;
+import com.ctre.phoenix6.controls.VelocityVoltage;
 import com.ctre.phoenix6.hardware.TalonFX;
-
-import edu.wpi.first.math.MathUtil;
+import com.ctre.phoenix6.signals.InvertedValue;
+import com.ctre.phoenix6.signals.NeutralModeValue;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 
 public class Feeder extends SubsystemBase {
-  private double currentSpeedReciever, previousStateReciever, errorReciever, derivativeReciever, integralReciever, kIntegralZone, target_RPS = 0;
-  private double currentSpeedEater, previousStateEater, errorFeeder, derivativeEater, integralEater;
-  // These gains were tuned for the SparkMax (velocity in RPM). TalonFX.getVelocity() is in
-  // rotations per second (RPS), so they are scaled x60 to behave the same as before.
-  private final double Kp = 1 / 750, Ki = 1 / 10000, Kd = 0, K_RecieverTorque = 0.01, Kv = 0.125, dt = 0.02;
+  private double target_RPS = 0;
+
+  // Onboard TalonFX Slot 0 gains (units are Volts and Rotations Per Second)
+  // Note: With kV doing the heavy lifting at 1000Hz, start with lower kP/kI than roboRIO gains
+  private static final double kP = 0.12;
+  private static final double kI = 0.0;
+  private static final double kD = 0.0;
+  private static final double kV = 0.125;
+  private static final double kS = 0.15; // Small static friction feedforward (optional, helps at low speeds)
+
+  private static final double K_RecieverTorque = 0.01;
 
   private static Feeder instance;
 
-  private TalonFX m_feeder;
-  private TalonFX m_reciever;
+  private final TalonFX m_feeder;
+  private final TalonFX m_reciever;
+
+  // Reuse control requests to avoid garbage collection overhead in periodic()
+  private final VelocityVoltage m_recieverRequest = new VelocityVoltage(0).withSlot(0);
+  private final VelocityVoltage m_feederRequest = new VelocityVoltage(0).withSlot(0);
+  private final NeutralOut m_neutralRequest = new NeutralOut();
+
+  public Feeder() {
+    m_feeder = new TalonFX(5);
+    m_reciever = new TalonFX(4);
+
+    TalonFXConfiguration baseConfig = new TalonFXConfiguration();
+
+    // PID + Feedforward gains on the TalonFX
+    baseConfig.Slot0.kP = kP;
+    baseConfig.Slot0.kI = kI;
+    baseConfig.Slot0.kD = kD;
+    baseConfig.Slot0.kV = kV;
+    baseConfig.Slot0.kS = kS;
+
+    // Voltage cap (replaces MathUtil.clamp(..., -11.0, 11.0))
+    baseConfig.Voltage.PeakForwardVoltage = 11.0;
+    baseConfig.Voltage.PeakReverseVoltage = -11.0;
+
+    // Coast when stopped
+    baseConfig.MotorOutput.NeutralMode = NeutralModeValue.Coast;
+
+    // Apply to receiver
+    baseConfig.MotorOutput.Inverted = InvertedValue.CounterClockwise_Positive;
+    m_reciever.getConfigurator().apply(baseConfig);
+
+    // Apply to feeder (change to Clockwise_Positive if it needs to spin opposite to receiver)
+    baseConfig.MotorOutput.Inverted = InvertedValue.CounterClockwise_Positive;
+    m_feeder.getConfigurator().apply(baseConfig);
+  }
 
   @Override
   public void periodic() {
-    kIntegralZone = target_RPS / 5.0;
-    currentSpeedReciever = m_reciever.getVelocity().getValueAsDouble();
-    currentSpeedEater = m_feeder.getVelocity().getValueAsDouble();
-
     if (target_RPS == 0) {
-      integralReciever = 0;
-      integralEater = 0;
-      previousStateReciever = currentSpeedReciever;
-      previousStateEater = currentSpeedEater;
-      m_feeder.set(0);
-      m_reciever.set(0);
+      m_reciever.setControl(m_neutralRequest);
+      m_feeder.setControl(m_neutralRequest);
       return;
     }
 
-    errorReciever = target_RPS - currentSpeedReciever;
-    errorFeeder = target_RPS - currentSpeedEater;
-    derivativeReciever = (currentSpeedReciever - previousStateReciever) / dt;
-    derivativeEater = (currentSpeedEater - previousStateEater) / dt;
+    // Extra voltage boost for the feeder based on receiver torque current
+    double torqueCompVolts = Math.abs(m_reciever.getTorqueCurrent().getValueAsDouble() * K_RecieverTorque / 8.0);
 
-    if (Math.abs(errorReciever) < kIntegralZone) {
-      integralReciever += errorReciever * dt;
-    } else {
-      integralReciever = 0;
-    }
-
-    if (Math.abs(errorFeeder) < kIntegralZone) {
-      integralEater += errorFeeder * dt;
-    } else {
-      integralEater = 0;
-    }
-
-    previousStateReciever = currentSpeedReciever;
-    previousStateEater = currentSpeedEater;
-
-    // Feedforward holds the target speed; PID corrects disturbances
-    double ff = target_RPS * Kv;
-
-    double recieverVolts = ff + (errorReciever * Kp) + (integralReciever * Ki) - (derivativeReciever * Kd);
-
-    // Change '-' to '+' before torqueComp if you want eater to push HARDER when reciever hits a game piece
-    double torqueComp = Math.abs(m_reciever.getTorqueCurrent().getValueAsDouble() * K_RecieverTorque / 8.0);
-    double eaterVolts = ff + (errorFeeder * Kp) + (integralEater * Ki) - (derivativeEater * Kd) + torqueComp;
-
-    m_reciever.setVoltage(MathUtil.clamp(recieverVolts, -11.0, 11.0));
-    m_feeder.setVoltage(MathUtil.clamp(eaterVolts, -11.0, 11.0));
+    // TalonFX automatically computes: (target_RPS * kV) + kS + PID + FeedForward
+    m_reciever.setControl(m_recieverRequest.withVelocity(target_RPS));
+    m_feeder.setControl(m_feederRequest.withVelocity(target_RPS).withFeedForward(torqueCompVolts));
   }
 
   public void startEating(double speed_RPS) {
@@ -72,13 +82,8 @@ public class Feeder extends SubsystemBase {
 
   public void stopEating() {
     target_RPS = 0;
-    m_feeder.setVoltage(0);
-    m_reciever.setVoltage(0);
-  }
-
-  public Feeder() {
-    m_feeder = new TalonFX(5);
-    m_reciever = new TalonFX(4);
+    m_reciever.setControl(m_neutralRequest);
+    m_feeder.setControl(m_neutralRequest);
   }
 
   public static Feeder getInstance() {
