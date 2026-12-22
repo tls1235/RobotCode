@@ -7,6 +7,7 @@ package frc.robot;
 import frc.robot.commands.DriveCommand;
 import frc.robot.commands.ShootCommand;
 import frc.robot.subsystems.Driver;
+import frc.robot.subsystems.Vision;
 import frc.robot.Constants.OperatorConstants;
 import edu.wpi.first.wpilibj.RobotBase;
 import edu.wpi.first.wpilibj2.command.Command;
@@ -19,6 +20,7 @@ public class RobotContainer {
 
   public RobotContainer() {
     configureBindings();
+    Vision.getInstance();
 
     Driver.getInstance().setDefaultCommand(drive);
   }

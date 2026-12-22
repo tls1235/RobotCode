@@ -13,10 +13,10 @@ import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 
 public class Vision extends SubsystemBase {
-  private static Vision instance;
+  private static Vision instance = new Vision();
 
   // Must match the camera nickname in the PhotonVision UI
-  private final PhotonCamera m_camera = new PhotonCamera("photonvision");
+  private final PhotonCamera m_camera = new PhotonCamera("TESTCAMERA");
   private final PhotonPoseEstimator m_estimator = new PhotonPoseEstimator(Constants.VisionConstants.kTagLayout, Constants.VisionConstants.kRobotToCam);
   private final Field2d m_field = new Field2d();
 
