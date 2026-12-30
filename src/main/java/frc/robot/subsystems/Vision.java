@@ -1,5 +1,6 @@
 package frc.robot.subsystems;
 
+import java.util.Arrays;
 import java.util.Optional;
 
 import org.photonvision.EstimatedRobotPose;
@@ -24,9 +25,14 @@ public class Vision extends SubsystemBase {
   private double m_yawDegrees = 0;
   private boolean m_hasPose = false;
   private Pose2d m_fieldPose = new Pose2d();
+  private int generalCounter = 0;
+  private int frameBuffer = 3;
+  private double[][] positions = new double[frameBuffer][2];
+  private double[] averagePosition = new double[2];
 
   private Vision() {
     SmartDashboard.putData("Vision/Field", m_field);
+    Arrays.fill(positions, 0);
   }
 
   public static Vision getInstance() {
@@ -58,6 +64,25 @@ public class Vision extends SubsystemBase {
       }
     }
 
+    positions[generalCounter][0] = m_fieldPose.getX();
+    positions[generalCounter][1] = m_fieldPose.getY();
+    if (generalCounter < frameBuffer) {
+      generalCounter++;
+    } else {
+      generalCounter = 0;
+    }
+
+    averagePosition[0] = 0;
+    averagePosition[1] = 0;
+
+    for (int i = 0; i < generalCounter; i++) {
+      averagePosition[0] += positions[i][0];
+      averagePosition[1] += positions[i][1];
+    }
+
+    averagePosition[0] /= frameBuffer;
+    averagePosition[1] /= frameBuffer;
+
     SmartDashboard.putBoolean("Vision/Camera Connected", m_camera.isConnected());
     SmartDashboard.putBoolean("Vision/Has Target", hasTarget());
     SmartDashboard.putNumber("Vision/Yaw (deg)", m_yawDegrees);
@@ -65,6 +90,8 @@ public class Vision extends SubsystemBase {
     SmartDashboard.putNumber("Vision/Pose X (m)", m_fieldPose.getX());
     SmartDashboard.putNumber("Vision/Pose Y (m)", m_fieldPose.getY());
     SmartDashboard.putNumber("Vision/Pose Heading (deg)", m_fieldPose.getRotation().getDegrees());
+    SmartDashboard.putNumber("Vision/Pose X (m) average", averagePosition[0]);
+    SmartDashboard.putNumber("Vision/Pose Y (m) average", averagePosition[1]);
   }
 
   /** True only if the camera is connected and the latest frame contained a target. */

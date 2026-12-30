@@ -31,7 +31,7 @@ public class Feeder extends SubsystemBase {
   private final VelocityVoltage m_feederRequest = new VelocityVoltage(0).withSlot(0);
   private final NeutralOut m_neutralRequest = new NeutralOut();
 
-  public Feeder() {
+  private Feeder() {
     m_feeder = new TalonFX(5);
     m_reciever = new TalonFX(4);
 

@@ -46,7 +46,7 @@ public class Driver extends SubsystemBase {
   private double m_simForward = 0.0; // m/s
   private double m_simOmega = 0.0; // rad/s, counter-clockwise positive
 
-  public Driver() {
+  private Driver() {
     m_forwR = new TalonFX(1);
     m_forwL = new TalonFX(3);
     m_backR = new TalonFX(0);
