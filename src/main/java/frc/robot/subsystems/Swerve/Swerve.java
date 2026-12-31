@@ -49,24 +49,24 @@ public class Swerve extends SubsystemBase {
   }
 
   private double[] calc_Angle_Distance_PosOrNeg_Turn(double currentMotorRotations) {
-    double Left_X = 0.2, Left_Y = 0.5, Right_X = 0.7, currentMotorAngle = currentMotorRotations * 360, vectorTangent;
-    if (Left_Y == 0) {
-      vectorTangent = 90 * Math.signum(Left_X);
+    double leftX = 0.2, leftY = 0.5, rightX = 0.7;
+    double currentAngle = currentMotorRotations * 360;
+    double speed = Math.hypot(leftX, leftY);
+    double direction = 1;
+    double error = 0;
+
+    if (speed > 0.05) {
+      double target = Math.toDegrees(Math.atan2(leftX, leftY));
+      error = MathUtil.inputModulus(target - currentAngle, -180, 180);
+      if (Math.abs(error) > 90) {
+        error -= 180 * Math.signum(error);
+        direction = -1;
+      }
     } else {
-      vectorTangent = Left_X / Left_Y;
+      speed = 0;
     }
-    double[] Angle_Distance_PosOrNeg_Turn = { Math.atan(vectorTangent), Math.sqrt(Left_X * Left_X + Left_Y * Left_Y), Math.signum(Left_Y), Right_X };
-    double diff = MathUtil.inputModulus(currentMotorAngle, -90, 90) - Angle_Distance_PosOrNeg_Turn[0];
-    if (Math.abs(diff) > 90) {
-      Angle_Distance_PosOrNeg_Turn[0] = currentMotorAngle - diff + 180 * Math.signum(diff);
-    } else {
-      Angle_Distance_PosOrNeg_Turn[0] = currentMotorAngle - diff;
-    }
-    double absCurrentMotorRotations = Math.abs(currentMotorRotations);
-    if (absCurrentMotorRotations % 1 > 0.75 || absCurrentMotorRotations % 1 < 0.25) {
-      Angle_Distance_PosOrNeg_Turn[2] *= -1;
-    }
-    return Angle_Distance_PosOrNeg_Turn;
+
+    return new double[] { currentAngle + error, speed, direction, rightX };
   }
 
   private void setSteer(SparkMax motor, double target) {
